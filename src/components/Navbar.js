@@ -8,20 +8,20 @@ import styles from './Navbar.module.css';
 
 const mainLinks = [
   { href: '/', label: 'Inicio' },
-  { href: '/en-vivo', label: '🔴 En Vivo' },
-  { href: '/ligas', label: '🌍 Ligas' },
-  { href: '/comparar', label: '⚔️ Comparar' },
-  { href: '/juegos', label: '🎮 Juegos' },
+  { href: '/en-vivo', label: 'En vivo' },
+  { href: '/comparar', label: 'Comparar' },
+  { href: '/juegos', label: 'Juegos' },
 ];
 
 const leagueLinks = [
-  { href: '/liga/betplay', label: '🇨🇴 Liga BetPlay' },
-  { href: '/liga/premier', label: '🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League' },
-  { href: '/liga/champions-league', label: '🇪🇺 Champions League' },
-  { href: '/liga/la-liga', label: '🇪🇸 La Liga' },
-  { href: '/liga/serie-a', label: '🇮🇹 Serie A' },
-  { href: '/liga/bundesliga', label: '🇩🇪 Bundesliga' },
-  { href: '/liga/ligue-1', label: '🇫🇷 Ligue 1' },
+  { href: '/ligas', label: 'Todas las ligas' },
+  { href: '/liga/betplay', label: 'Liga BetPlay' },
+  { href: '/liga/premier', label: 'Premier League' },
+  { href: '/liga/champions-league', label: 'Champions League' },
+  { href: '/liga/la-liga', label: 'La Liga' },
+  { href: '/liga/serie-a', label: 'Serie A' },
+  { href: '/liga/bundesliga', label: 'Bundesliga' },
+  { href: '/liga/ligue-1', label: 'Ligue 1' },
 ];
 
 export default function Navbar() {
@@ -29,16 +29,14 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [ligasOpen, setLigasOpen] = useState(false);
 
-  const isLigaActive = pathname.startsWith('/liga/');
+  const isLigaActive = pathname.startsWith('/liga/') || pathname === '/ligas';
 
   return (
     <nav className={styles.navbar} id="main-navbar">
       <div className={`container ${styles.inner}`}>
         <Link href="/" className={styles.logo} id="nav-logo" onClick={() => setMobileOpen(false)}>
-          <span className={styles.logoIcon}>⚽</span>
-          <span className={styles.logoText}>
-            Mi<span className={styles.logoAccent}>Futbolito</span>Fc
-          </span>
+          <span className={styles.logoText}>MiFutbolito</span>
+          <span className={`${styles.logoChip} led`} aria-hidden="true">FC</span>
         </Link>
 
         {/* Hamburger Toggle */}
@@ -76,7 +74,7 @@ export default function Navbar() {
                 onClick={() => setLigasOpen(!ligasOpen)}
                 aria-expanded={ligasOpen}
               >
-                ⚽ Ligas
+                Ligas
                 <svg className={`${styles.chevron} ${ligasOpen ? styles.chevronOpen : ''}`} width="12" height="12" viewBox="0 0 12 12" fill="none">
                   <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>

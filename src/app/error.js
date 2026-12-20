@@ -18,7 +18,7 @@ export default function GlobalError({ error, reset }) {
         justifyContent: 'center',
         minHeight: '75vh',
         width: '100%',
-        backgroundColor: '#0a0e17',
+        backgroundColor: '#1a1405',
         color: '#f0f2f5',
         fontFamily: 'var(--font-body), sans-serif',
         padding: '2rem',
@@ -81,11 +81,11 @@ export default function GlobalError({ error, reset }) {
             fontWeight: '600',
             textTransform: 'uppercase',
             letterSpacing: '0.04em',
-            color: '#0a0e17',
-            background: 'linear-gradient(135deg, #00f260 0%, #0575e6 100%)',
+            color: '#1a1405',
+            background: 'linear-gradient(135deg, #ffb21a 0%, #4fa3e0 100%)',
             border: 'none',
             cursor: 'pointer',
-            boxShadow: '0 4px 14px rgba(0, 242, 96, 0.25)',
+            boxShadow: '0 4px 14px rgba(255, 178, 26, 0.25)',
             transition: 'transform 0.2s',
           }}
           onMouseEnter={(e) => {

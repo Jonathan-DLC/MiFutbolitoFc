@@ -7,7 +7,7 @@ export default function Footer() {
       <div className={`container ${styles.inner}`}>
         <div className={styles.brand}>
           <span className={styles.logo}>
-            ⚽ Mi<span className={styles.accent}>Futbolito</span>Fc
+            MiFutbolito <span className={`${styles.chip} led`}>FC</span>
           </span>
           <p className={styles.tagline}>
             Tu portal de fútbol para la Liga BetPlay, Premier League, Champions y minijuegos.
@@ -31,7 +31,7 @@ export default function Footer() {
 
         <div className={styles.bottom}>
           <p className={styles.copy}>
-            © {new Date().getFullYear()} MiFutbolitoFc — Todos los derechos reservados.
+            © {new Date().getFullYear()} MiFutbolitoFc. Todos los derechos reservados.
           </p>
         </div>
       </div>

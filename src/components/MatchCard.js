@@ -33,13 +33,13 @@ export default function MatchCard({ event }) {
   }
 
   return (
-    <article className={`${styles.card} animate-in`} id={`match-${event.idEvent}`}>
+    <article className={styles.card} id={`match-${event.idEvent}`}>
       <div className={styles.meta}>
         <span className={styles.date}>{dateStr}</span>
         {!isFinished && timeStr && (
           <span className={styles.time}>{timeStr}</span>
         )}
-        {isFinished && <span className={styles.badge}>FT</span>}
+        {isFinished && <span className={styles.badge}>Final</span>}
       </div>
 
       <div className={styles.teams}>
@@ -62,7 +62,7 @@ export default function MatchCard({ event }) {
           {isFinished ? (
             <>
               <span className={styles.scoreNum}>{homeScore}</span>
-              <span className={styles.scoreSep}>-</span>
+              <span className={styles.scoreSep} aria-hidden="true">:</span>
               <span className={styles.scoreNum}>{awayScore}</span>
             </>
           ) : (

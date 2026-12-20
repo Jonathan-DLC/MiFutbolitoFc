@@ -38,12 +38,12 @@ export const GAME_MODES = {
     label: 'Mundial 2026',
     emoji: '🌍',
     subtitle:
-      'Edición mundialista con mezcla de historia y enfoque al camino hacia el Mundial 2026.',
+      'Edición mundialista con historia de todas las Copas del Mundo, la de 2026 incluida.',
     games: {
       trivia: {
         title: 'Maestro del Mundial',
         description:
-          'Preguntas históricas y actuales sobre Copas del Mundo y protagonistas rumbo a 2026.',
+          'Preguntas sobre todas las Copas del Mundo y sus protagonistas, hasta la de 2026.',
         tags: ['📝 10 preguntas', '⏱️ Sin límite', '🌎 Ranking Mundial'],
       },
       worldFlag: {

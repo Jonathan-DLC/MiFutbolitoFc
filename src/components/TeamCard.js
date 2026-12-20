@@ -4,7 +4,7 @@ import styles from './TeamCard.module.css';
 
 export default function TeamCard({ team }) {
   const color1 = team.strColour1 || '#1a2035';
-  const color2 = team.strColour2 || '#0a0e17';
+  const color2 = team.strColour2 || '#1a1405';
 
   return (
     <Link

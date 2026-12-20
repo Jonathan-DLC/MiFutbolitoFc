@@ -1,7 +1,31 @@
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { Analytics } from '@vercel/analytics/next';
+import { Big_Shoulders, Barlow, Doto } from 'next/font/google';
 import './globals.css';
+
+// Señalética de estadio para títulos, Barlow para lectura y Doto (matriz de puntos) solo para cifras de marcador.
+const display = Big_Shoulders({
+  subsets: ['latin'],
+  axes: ['opsz'],
+  variable: '--ff-display',
+  display: 'swap',
+  adjustFontFallback: false, // Next no tiene métricas de respaldo para Big Shoulders
+});
+
+const body = Barlow({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--ff-body',
+  display: 'swap',
+});
+
+const led = Doto({
+  subsets: ['latin'],
+  weight: ['700', '900'],
+  variable: '--ff-led',
+  display: 'swap',
+});
 
 export const metadata = {
   title: {
@@ -33,10 +57,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es">
-      <head>
-        <link href="https://api.fontshare.com/v2/css?f[]=clash-display@200,300,400,500,600,700&f[]=satoshi@300,400,500,700,900&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="es" className={`${display.variable} ${body.variable} ${led.variable}`}>
       <body>
         <Navbar />
         <main style={{ paddingTop: 'var(--navbar-height)' }}>{children}</main>

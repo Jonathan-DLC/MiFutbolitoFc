@@ -4,14 +4,14 @@ import styles from './StandingsTable.module.css';
 
 /**
  * Indicadores de zona basados en la descripción de API-Football.
- * Verde = Champions, Azul = Europa, Naranja = Conference, Rojo = Descenso
+ * Ámbar = Champions, Azul = Europa, Lila = Conference, Rojo = Descenso
  */
 function getZoneInfo(description) {
   if (!description) return null;
   const d = description.toLowerCase();
-  if (d.includes('champions')) return { color: '#00f260', label: 'UCL' };
-  if (d.includes('europa league')) return { color: '#0575e6', label: 'UEL' };
-  if (d.includes('conference')) return { color: '#f59e0b', label: 'UECL' };
+  if (d.includes('champions')) return { color: '#ffb21a', label: 'UCL' };
+  if (d.includes('europa league')) return { color: '#4fa3e0', label: 'UEL' };
+  if (d.includes('conference')) return { color: '#b98bd6', label: 'UECL' };
   if (d.includes('relegation') || d.includes('descenso')) return { color: '#ef4444', label: 'DESC' };
   if (d.includes('promotion') || d.includes('playoff')) return { color: '#8b5cf6', label: 'PO' };
   return null;
@@ -28,9 +28,9 @@ function FormIndicator({ form }) {
       {chars.map((c, i) => {
         let bg = 'var(--text-muted)';
         let letter = c;
-        if (c === 'W') bg = '#00f260';
-        else if (c === 'D') bg = '#f59e0b';
-        else if (c === 'L') bg = '#ef4444';
+        if (c === 'W') bg = '#3fa66a';
+        else if (c === 'D') bg = '#6f8478';
+        else if (c === 'L') bg = '#e2483d';
         return (
           <span key={i} className={styles.formDot} style={{ background: bg }} title={c === 'W' ? 'Victoria' : c === 'D' ? 'Empate' : 'Derrota'}>
             {letter}
@@ -59,7 +59,7 @@ export default function StandingsTable({ standings, compact = false }) {
               {!compact && <th className={styles.thStat}>GF</th>}
               {!compact && <th className={styles.thStat}>GC</th>}
               {!compact && <th className={styles.thStat}>DG</th>}
-              <th className={styles.thPts}>PTS</th>
+              <th className={styles.thPts}>Pts</th>
               {!compact && <th className={styles.thForm}>Forma</th>}
             </tr>
           </thead>
@@ -75,7 +75,7 @@ export default function StandingsTable({ standings, compact = false }) {
                   key={row.idTeam || i}
                   className={`${styles.row} ${isTop ? styles.rowTop : ''} ${
                     isBottom ? styles.rowBottom : ''
-                  } animate-in`}
+                  }`}
                   style={{ animationDelay: `${i * 40}ms` }}
                 >
                   <td className={styles.pos}>
@@ -120,7 +120,7 @@ export default function StandingsTable({ standings, compact = false }) {
                       {row.intGoalDifference}
                     </td>
                   )}
-                  <td className={styles.pts}>{row.intPoints}</td>
+                  <td className={`${styles.pts} led`}>{row.intPoints}</td>
                   {!compact && (
                     <td className={styles.stat}>
                       <FormIndicator form={row.strForm} />

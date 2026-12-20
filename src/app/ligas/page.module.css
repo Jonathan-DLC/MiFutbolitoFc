@@ -18,7 +18,7 @@
   transform: translate(-50%, -50%);
   width: 80vw;
   height: 40vw;
-  background: radial-gradient(ellipse, rgba(0, 255, 102, 0.08) 0%, transparent 70%);
+  background: radial-gradient(ellipse, rgba(255, 178, 26, 0.08) 0%, transparent 70%);
   filter: blur(40px);
   pointer-events: none;
 }
@@ -76,8 +76,8 @@
 .leagueCard:hover {
   transform: translateY(-6px);
   border-color: var(--border-strong);
-  box-shadow: var(--shadow-elevated), 0 0 30px rgba(0, 255, 102, 0.08);
-  background: rgba(17, 23, 36, 0.85);
+  box-shadow: var(--shadow-elevated), 0 0 30px rgba(255, 178, 26, 0.08);
+  background: rgba(11, 34, 25, 0.85);
 }
 
 .cardGlow {
@@ -86,7 +86,7 @@
   right: -50%;
   width: 200%;
   height: 200%;
-  background: radial-gradient(circle, rgba(0, 212, 255, 0.05), transparent 60%);
+  background: radial-gradient(circle, rgba(79, 163, 224, 0.05), transparent 60%);
   pointer-events: none;
   opacity: 0;
   transition: opacity var(--transition-slow);
@@ -168,7 +168,7 @@
 }
 
 .miniRow:first-child {
-  background: rgba(0, 255, 102, 0.05);
+  background: rgba(255, 178, 26, 0.05);
 }
 
 .miniPos {
