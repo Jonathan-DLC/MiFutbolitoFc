@@ -1,43 +1,50 @@
 /* ==========================================================
    MiFutbolitoFc — Design System
-   Estética: Stadium Nightfall (Maximalist, Neo-brutalism hints, Neon vibes)
+   Estética: Tablero del estadio. Césped de noche cortado en franjas,
+   cal blanca para el texto y LED ámbar del marcador para las cifras.
    ========================================================== */
 
 /* ---------- CSS Reset & Variables ---------- */
 :root {
-  /* Fonts - Imported via layout head */
-  --font-display: 'Clash Display', sans-serif;
-  --font-body: 'Satoshi', sans-serif;
+  /* Fuentes (next/font en layout.js) */
+  --font-display: var(--ff-display), 'Arial Narrow', sans-serif;
+  --font-body: var(--ff-body), system-ui, sans-serif;
+  --font-led: var(--ff-led), ui-monospace, monospace;
 
-  /* Backgrounds: Deep stadium shadows */
-  --bg-primary: #05070a;
-  --bg-secondary: #0d121c;
-  --bg-card: #111724;
-  --bg-card-hover: #192233;
+  /* Césped y paneles */
+  --bg-primary: #12352a;
+  --bg-secondary: #0f2c23;
+  --bg-card: #0b2219;
+  --bg-card-hover: #143a2e;
+  --grass-stripe: #0f2c23;
+  --led-well: #061510;
 
-  /* Accents: High-voltage Neon */
-  --accent-primary: #00ff66;
-  --accent-secondary: #00d4ff;
-  --accent-tertiary: #ff0055;
-  --accent-gradient: linear-gradient(135deg, #00ff66 0%, #00d4ff 100%);
-  --accent-gradient-warm: linear-gradient(135deg, #ff0055 0%, #ff8800 100%);
+  /* Marcador: LED ámbar, local rojo, visitante azul */
+  --accent-primary: #ffb21a;
+  --accent-secondary: #4fa3e0;
+  --accent-tertiary: #e2483d;
+  --led-dim: #4a3a12;
+  --led-glow: 0 0 14px rgba(255, 178, 26, 0.45);
+  --accent-gradient: linear-gradient(#ffb21a, #ffb21a);
+  --accent-gradient-warm: linear-gradient(#e2483d, #e2483d);
+  --on-accent: #1a1405;
 
-  /* Text */
-  --text-primary: #ffffff;
-  --text-secondary: #a0abbf;
-  --text-muted: #5e6b82;
+  /* Texto: cal sobre césped */
+  --text-primary: #edefe6;
+  --text-secondary: #bccbc2;
+  --text-muted: #8aa397;
 
-  /* Borders & Glass - More pronounced for structure */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --border-glow: rgba(0, 255, 102, 0.4);
-  --glass-bg: rgba(17, 23, 36, 0.65);
-  --glass-border: rgba(255, 255, 255, 0.1);
+  /* Bordes y paneles */
+  --border-subtle: rgba(237, 239, 230, 0.1);
+  --border-strong: rgba(237, 239, 230, 0.22);
+  --border-glow: rgba(255, 178, 26, 0.45);
+  --glass-bg: rgba(11, 34, 25, 0.88);
+  --glass-border: rgba(237, 239, 230, 0.12);
 
-  /* Shadows - Dramatic and deep */
-  --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
-  --shadow-glow: 0 0 40px rgba(0, 255, 102, 0.2);
-  --shadow-elevated: 0 20px 50px -15px rgba(0, 0, 0, 0.9);
+  /* Sombras */
+  --shadow-card: 0 12px 28px -14px rgba(0, 0, 0, 0.7);
+  --shadow-glow: 0 0 32px rgba(255, 178, 26, 0.16);
+  --shadow-elevated: 0 24px 50px -22px rgba(0, 0, 0, 0.85);
 
   /* Spacing */
   --space-xs: 0.25rem;
@@ -84,6 +91,13 @@ html {
 body {
   font-family: var(--font-body);
   background-color: var(--bg-primary);
+  /* Franjas de césped recién cortado */
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--bg-primary) 0 120px,
+    var(--grass-stripe) 120px 240px
+  );
+  background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.6;
   min-height: 100vh;
@@ -138,10 +152,10 @@ input, textarea, select {
 /* ---------- Typography ---------- */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variation-settings: 'opsz' 72;
 }
 
 h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); }
@@ -205,7 +219,7 @@ p {
 
 .glow-on-hover:hover {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 20px rgba(0, 242, 96, 0.25);
+  box-shadow: 0 0 20px rgba(255, 178, 26, 0.2);
   transform: translateY(-2px);
 }
 
@@ -214,14 +228,31 @@ p {
   align-items: center;
   gap: var(--space-xs);
   padding: var(--space-xs) var(--space-sm);
-  background: rgba(0, 242, 96, 0.1);
-  border: 1px solid rgba(0, 242, 96, 0.2);
-  border-radius: var(--radius-full);
-  font-size: 0.75rem;
+  background: rgba(255, 178, 26, 0.1);
+  border: 1px solid rgba(255, 178, 26, 0.3);
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--accent-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+}
+
+/* Cifras de marcador en LED */
+.led {
+  font-family: var(--font-led);
+  font-weight: 900;
+  color: var(--accent-primary);
+  text-shadow: var(--led-glow);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--accent-primary);
+  color: var(--on-accent);
 }
 
 /* ---------- Scrollbar ---------- */
@@ -301,6 +332,18 @@ p {
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border-radius: var(--radius-sm);
+}
+
+/* ---------- Movimiento reducido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- Responsive ---------- */

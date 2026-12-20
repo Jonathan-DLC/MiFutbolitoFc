@@ -8,18 +8,76 @@
  * para compatibilidad directa con los componentes existentes.
  */
 
+import { seasonStartYear } from './seasons';
+
 const API_FOOTBALL_BASE = 'https://v3.football.api-sports.io';
 
 // ─── Mapa de ligas: slug → { apiId, season } ─────────────────────────
-// Season es 2024 porque es la última disponible en el plan gratuito
+// La temporada se calcula por fecha. El plan gratuito de API-Football no da acceso a
+// la temporada en curso: en ese caso la llamada falla y se usa TheSportsDB.
+// API_FOOTBALL_SEASON permite fijar un año a mano (por ejemplo para pruebas).
+function apiFootballSeason(type) {
+  const fixed = Number(process.env.API_FOOTBALL_SEASON);
+  return fixed || seasonStartYear(type);
+}
+
 export const LEAGUE_MAP = {
-  'betplay':          { apiId: 239, season: 2024, country: 'Colombia',   flag: '🇨🇴' },
-  'premier':          { apiId: 39,  season: 2024, country: 'England',    flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿' },
-  'champions-league': { apiId: 2,   season: 2024, country: 'Europe',     flag: '🇪🇺' },
-  'la-liga':          { apiId: 140, season: 2024, country: 'Spain',      flag: '🇪🇸' },
-  'serie-a':          { apiId: 135, season: 2024, country: 'Italy',      flag: '🇮🇹' },
-  'bundesliga':       { apiId: 78,  season: 2024, country: 'Germany',    flag: '🇩🇪' },
-  'ligue-1':          { apiId: 61,  season: 2024, country: 'France',     flag: '🇫🇷' },
+  'betplay': {
+    apiId: 239,
+    get season() {
+      return apiFootballSeason('calendar');
+    },
+    country: 'Colombia',
+    flag: '🇨🇴',
+  },
+  'premier': {
+    apiId: 39,
+    get season() {
+      return apiFootballSeason('european');
+    },
+    country: 'England',
+    flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+  },
+  'champions-league': {
+    apiId: 2,
+    get season() {
+      return apiFootballSeason('european');
+    },
+    country: 'Europe',
+    flag: '🇪🇺',
+  },
+  'la-liga': {
+    apiId: 140,
+    get season() {
+      return apiFootballSeason('european');
+    },
+    country: 'Spain',
+    flag: '🇪🇸',
+  },
+  'serie-a': {
+    apiId: 135,
+    get season() {
+      return apiFootballSeason('european');
+    },
+    country: 'Italy',
+    flag: '🇮🇹',
+  },
+  'bundesliga': {
+    apiId: 78,
+    get season() {
+      return apiFootballSeason('european');
+    },
+    country: 'Germany',
+    flag: '🇩🇪',
+  },
+  'ligue-1': {
+    apiId: 61,
+    get season() {
+      return apiFootballSeason('european');
+    },
+    country: 'France',
+    flag: '🇫🇷',
+  },
 };
 
 // ─── Fetch base con autenticación ─────────────────────────────────────

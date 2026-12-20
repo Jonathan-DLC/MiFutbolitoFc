@@ -59,20 +59,34 @@ La sección de juegos tiene **dos modos**: **Champions** 🏆 y **Mundial 2026**
 
 ```bash
 # 1. Clona el repositorio
-git clone https://github.com/SoulOfSparda/MiFutbolitoFc.git
+git clone https://github.com/Jonathan-DLC/MiFutbolitoFc.git
 cd MiFutbolitoFc
 
 # 2. Instala las dependencias
 npm install
 
-# 3. Configura las variables de entorno
-# Crea un archivo .env.local con tus claves de API (TheSportsDB, Neon, etc.)
+# 3. (Opcional) Configura las variables de entorno en .env.local
+#    Sin ninguna, la app usa la clave gratuita de TheSportsDB.
 
 # 4. Inicia el servidor de desarrollo
 npm run dev
 ```
 
 Abre [http://localhost:3000](http://localhost:3000) en tu navegador.
+
+### Variables de entorno
+
+| Variable | Para qué sirve |
+|----------|----------------|
+| `THESPORTSDB_API_KEY` | Clave de TheSportsDB. Si falta se usa la gratuita `123`, que solo permite unas 10 llamadas por minuto y tablas de 5 equipos. |
+| `THESPORTSDB_CALLS_PER_MINUTE` | Límite de llamadas por minuto que respeta la app. Por defecto 10 con la clave gratuita y 90 con una premium. |
+| `API_FOOTBALL_KEY` | Clave de API-Football para tablas completas y goleadores. Opcional. |
+| `API_FOOTBALL_SEASON` | Fija el año de temporada de API-Football (el plan gratuito no incluye la temporada en curso). Opcional. |
+| `DATABASE_URL` | Conexión a Neon para el ranking de los juegos y la caché de datos. Opcional. |
+
+Las temporadas se calculan solas según la fecha: no hay que editarlas cada año.
+
+Con la clave gratuita, la primera visita puede mostrar datos incompletos: la app no pasa del límite de llamadas y completa el resto en las siguientes visitas, porque lo ya obtenido queda en caché.
 
 ---
 

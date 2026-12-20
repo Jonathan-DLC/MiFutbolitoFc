@@ -8,7 +8,7 @@ export default function GlobalLoading() {
         justifyContent: 'center',
         minHeight: '80vh',
         width: '100%',
-        backgroundColor: '#0a0e17',
+        backgroundColor: '#1a1405',
         color: '#f0f2f5',
         fontFamily: 'var(--font-body), sans-serif',
         gap: '1.5rem',
@@ -30,8 +30,8 @@ export default function GlobalLoading() {
             position: 'absolute',
             width: '100%',
             height: '100%',
-            border: '4px solid rgba(0, 242, 96, 0.1)',
-            borderTop: '4px solid #00f260',
+            border: '4px solid rgba(255, 178, 26, 0.1)',
+            borderTop: '4px solid #ffb21a',
             borderRadius: '50%',
             animation: 'spin 1s linear infinite',
           }}
@@ -41,7 +41,7 @@ export default function GlobalLoading() {
           style={{
             fontSize: '2.5rem',
             animation: 'pulse 1.5s ease-in-out infinite',
-            filter: 'drop-shadow(0 0 10px rgba(0, 242, 96, 0.4))',
+            filter: 'drop-shadow(0 0 10px rgba(255, 178, 26, 0.4))',
           }}
         >
           ⚽
@@ -56,7 +56,7 @@ export default function GlobalLoading() {
             letterSpacing: '0.05em',
             textTransform: 'uppercase',
             marginBottom: '0.5rem',
-            background: 'linear-gradient(135deg, #00f260 0%, #0575e6 100%)',
+            background: 'linear-gradient(135deg, #ffb21a 0%, #4fa3e0 100%)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
           }}

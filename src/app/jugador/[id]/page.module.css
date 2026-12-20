@@ -22,8 +22,8 @@
   background: linear-gradient(
     to top,
     var(--bg-primary) 0%,
-    rgba(10, 14, 23, 0.7) 40%,
-    rgba(10, 14, 23, 0.3) 100%
+    rgba(11, 34, 25, 0.7) 40%,
+    rgba(11, 34, 25, 0.3) 100%
   );
 }
 
