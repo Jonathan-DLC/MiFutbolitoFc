@@ -1,7 +1,7 @@
 /**
  * API Unificada — Capa de abstracción que combina:
  * - API-Football (standings completos, top goleadores, stats detallados)
- * - TheSportsDB (fixtures actuales 2025-2026, media, datos de minijuegos)
+ * - TheSportsDB (fixtures de la temporada en curso, media, datos de minijuegos)
  * - Sistema de caché con Neon DB
  *
  * Las páginas y componentes importan desde aquí en vez de api.js directamente.
@@ -45,28 +45,48 @@ import {
   PLAYERS_TTL,
 } from './cache';
 
+import { currentSeason } from './seasons';
+
 // ─── Catálogo de ligas expandido ─────────────────────────────────────
 // Combina la info de TheSportsDB (fixtures actuales) con API-Football (stats)
 export const LEAGUES = {
   betplay: {
     ...THESPORTSDB_LEAGUES.betplay,
+    // El spread copia el valor una sola vez; el getter mantiene la temporada al día.
+    get season() {
+      return THESPORTSDB_LEAGUES.betplay.season;
+    },
     apiFootballId: LEAGUE_MAP['betplay']?.apiId,
-    apiFootballSeason: LEAGUE_MAP['betplay']?.season,
+    get apiFootballSeason() {
+      return LEAGUE_MAP['betplay']?.season;
+    },
     country: 'Colombia',
     flag: '🇨🇴',
   },
   premier: {
     ...THESPORTSDB_LEAGUES.premier,
+    // El spread copia el valor una sola vez; el getter mantiene la temporada al día.
+    get season() {
+      return THESPORTSDB_LEAGUES.premier.season;
+    },
     apiFootballId: LEAGUE_MAP['premier']?.apiId,
-    apiFootballSeason: LEAGUE_MAP['premier']?.season,
+    get apiFootballSeason() {
+      return LEAGUE_MAP['premier']?.season;
+    },
     country: 'England',
     flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
   },
   champions: {
     ...THESPORTSDB_LEAGUES.champions,
+    // El spread copia el valor una sola vez; el getter mantiene la temporada al día.
+    get season() {
+      return THESPORTSDB_LEAGUES.champions.season;
+    },
     slug: 'champions-league',
     apiFootballId: LEAGUE_MAP['champions-league']?.apiId,
-    apiFootballSeason: LEAGUE_MAP['champions-league']?.season,
+    get apiFootballSeason() {
+      return LEAGUE_MAP['champions-league']?.season;
+    },
     country: 'Europe',
     flag: '🇪🇺',
   },
@@ -75,10 +95,15 @@ export const LEAGUES = {
     name: 'La Liga',
     slug: 'la-liga',
     apiName: 'Spanish La Liga',
-    season: '2025-2026',
+    seasonType: 'european',
+    get season() {
+      return currentSeason('european');
+    },
     totalRounds: 38,
     apiFootballId: LEAGUE_MAP['la-liga']?.apiId,
-    apiFootballSeason: LEAGUE_MAP['la-liga']?.season,
+    get apiFootballSeason() {
+      return LEAGUE_MAP['la-liga']?.season;
+    },
     country: 'Spain',
     flag: '🇪🇸',
   },
@@ -87,10 +112,15 @@ export const LEAGUES = {
     name: 'Serie A',
     slug: 'serie-a',
     apiName: 'Italian Serie A',
-    season: '2025-2026',
+    seasonType: 'european',
+    get season() {
+      return currentSeason('european');
+    },
     totalRounds: 38,
     apiFootballId: LEAGUE_MAP['serie-a']?.apiId,
-    apiFootballSeason: LEAGUE_MAP['serie-a']?.season,
+    get apiFootballSeason() {
+      return LEAGUE_MAP['serie-a']?.season;
+    },
     country: 'Italy',
     flag: '🇮🇹',
   },
@@ -99,10 +129,15 @@ export const LEAGUES = {
     name: 'Bundesliga',
     slug: 'bundesliga',
     apiName: 'German Bundesliga',
-    season: '2025-2026',
+    seasonType: 'european',
+    get season() {
+      return currentSeason('european');
+    },
     totalRounds: 34,
     apiFootballId: LEAGUE_MAP['bundesliga']?.apiId,
-    apiFootballSeason: LEAGUE_MAP['bundesliga']?.season,
+    get apiFootballSeason() {
+      return LEAGUE_MAP['bundesliga']?.season;
+    },
     country: 'Germany',
     flag: '🇩🇪',
   },
@@ -111,10 +146,15 @@ export const LEAGUES = {
     name: 'Ligue 1',
     slug: 'ligue-1',
     apiName: 'French Ligue 1',
-    season: '2025-2026',
+    seasonType: 'european',
+    get season() {
+      return currentSeason('european');
+    },
     totalRounds: 34,
     apiFootballId: LEAGUE_MAP['ligue-1']?.apiId,
-    apiFootballSeason: LEAGUE_MAP['ligue-1']?.season,
+    get apiFootballSeason() {
+      return LEAGUE_MAP['ligue-1']?.season;
+    },
     country: 'France',
     flag: '🇫🇷',
   },
@@ -194,7 +234,7 @@ export async function getUnifiedTopAssists(slug) {
 }
 
 // ─── Últimos Resultados ──────────────────────────────────────────────
-// Usamos TheSportsDB porque tiene la temporada actual 2025-2026
+// Usamos TheSportsDB porque tiene la temporada en curso
 export async function getUnifiedLastEvents(slug) {
   const cacheKey = `lastevents:${slug}`;
 

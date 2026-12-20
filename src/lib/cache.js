@@ -84,8 +84,14 @@ export async function withCache(key, ttlSeconds, fetchFn) {
   // Cache miss — obtener dato fresco
   try {
     const freshData = await fetchFn();
-    // Guardar en caché sin bloquear el retorno
-    setCache(key, freshData, ttlSeconds).catch(() => {});
+    // Guardar en caché sin bloquear el retorno. Los resultados vacíos no se guardan:
+    // suelen venir de un fallo o de un bloqueo por exceso de llamadas, y guardarlos
+    // dejaría la página vacía hasta que venza el caché.
+    const isEmpty =
+      freshData == null ||
+      (Array.isArray(freshData) && freshData.length === 0) ||
+      (typeof freshData === 'object' && !Array.isArray(freshData) && Object.keys(freshData).length === 0);
+    if (!isEmpty) setCache(key, freshData, ttlSeconds).catch(() => {});
     return freshData;
   } catch (error) {
     console.error('[Cache] Error en fetchFn para', key, ':', error);

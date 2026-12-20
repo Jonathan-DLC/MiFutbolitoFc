@@ -4,13 +4,20 @@ import {
   WORLD_CUP_FALLBACK_TEAMS,
 } from '@/lib/data/worldCupFallback';
 
-const BASE_URL = 'https://www.thesportsdb.com/api/v1/json/3';
+import { currentSeason, seasonPeriods } from '@/lib/seasons';
+
+// La clave '3' fue desactivada por TheSportsDB. '123' es la clave de prueba gratuita;
+// con una clave premium se pone en THESPORTSDB_API_KEY y todo lo demás sigue igual.
+const API_KEY = process.env.THESPORTSDB_API_KEY || '123';
+const BASE_URL = `https://www.thesportsdb.com/api/v1/json/${API_KEY}`;
+const IS_FREE_KEY = API_KEY === '123';
 
 /**
  * Ligas soportadas.
  * - apiName: nombre exacto para búsqueda de equipos
- * - season: formato de temporada que usa TheSportsDB
- * - totalRounds: rondas máximas en la temporada
+ * - seasonType: 'calendar' (año calendario) o 'european' (agosto a mayo)
+ * - season: temporada vigente en el formato de TheSportsDB, calculada por fecha
+ * - totalRounds: jornadas máximas en la temporada
  */
 export const LEAGUES = {
   betplay: {
@@ -18,15 +25,22 @@ export const LEAGUES = {
     name: 'Liga BetPlay',
     slug: 'betplay',
     apiName: 'Colombia Categoría Primera A',
-    season: '2026',
-    totalRounds: 20,
+    seasonType: 'calendar',
+    get season() {
+      return currentSeason('calendar');
+    },
+    // TheSportsDB agrupa Apertura y Finalización en las mismas jornadas 1 a 19.
+    totalRounds: 19,
   },
   premier: {
     id: '4328',
     name: 'Premier League',
     slug: 'premier',
     apiName: 'English Premier League',
-    season: '2025-2026',
+    seasonType: 'european',
+    get season() {
+      return currentSeason('european');
+    },
     totalRounds: 38,
   },
   champions: {
@@ -34,8 +48,11 @@ export const LEAGUES = {
     name: 'Champions League',
     slug: 'champions-league',
     apiName: 'UEFA Champions League',
-    season: '2025-2026',
-    totalRounds: 15,
+    seasonType: 'european',
+    get season() {
+      return currentSeason('european');
+    },
+    totalRounds: 8,
   },
 };
 
@@ -47,14 +64,69 @@ export function getLeagueById(id) {
   return Object.values(LEAGUES).find((l) => l.id === id) || null;
 }
 
-// --- Base fetch ---
+// --- Límite de llamadas ---
+// La documentación habla de 30 llamadas por minuto con la clave gratis, pero en la
+// práctica responde 429 a partir de unas 11 seguidas, así que se usan 10.
+// Si no hay cupo se espera un poco; si la espera es larga, la llamada falla y la página
+// muestra lo que tenga. Lo ya obtenido queda en caché, así que la siguiente visita completa el resto.
+const CALLS_PER_MINUTE =
+  Number(process.env.THESPORTSDB_CALLS_PER_MINUTE) || (IS_FREE_KEY ? 10 : 90);
+const WINDOW_MS = 60_000;
+const MAX_WAIT_MS = 10_000;
+const recentCalls = [];
 
-async function fetchAPI(endpoint) {
-  const res = await fetch(`${BASE_URL}/${endpoint}`, {
-    next: { revalidate: 300 },
-  });
-  if (!res.ok) throw new Error(`API error: ${res.status}`);
-  return res.json();
+async function takeCallSlot() {
+  for (;;) {
+    const now = Date.now();
+    while (recentCalls.length && now - recentCalls[0] >= WINDOW_MS) recentCalls.shift();
+    if (recentCalls.length < CALLS_PER_MINUTE) {
+      recentCalls.push(now);
+      return;
+    }
+    const wait = WINDOW_MS - (now - recentCalls[0]) + 50;
+    if (wait > MAX_WAIT_MS) {
+      throw new Error('TheSportsDB: se alcanzó el límite de llamadas por minuto');
+    }
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
+
+// --- Memoria local de respuestas ---
+// Evita repetir la misma llamada dentro del mismo servidor (por ejemplo, la misma
+// jornada pedida para resultados, próximos partidos y tabla).
+const responseMemo = new Map();
+const DEFAULT_MEMO_MS = 5 * 60_000;
+
+// --- Base fetch ---
+async function fetchAPI(endpoint, { revalidate = 300, memoMs = DEFAULT_MEMO_MS } = {}) {
+  const memo = responseMemo.get(endpoint);
+  if (memo && memo.expires > Date.now()) return memo.promise;
+
+  const promise = (async () => {
+    await takeCallSlot();
+    const res = await fetch(`${BASE_URL}/${endpoint}`, {
+      next: { revalidate },
+    });
+    if (res.status === 429) throw new Error('TheSportsDB: demasiadas llamadas (429)');
+    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    try {
+      return await res.json();
+    } catch {
+      // Cloudflare responde texto plano ("error code: 1015") cuando bloquea por exceso.
+      throw new Error('TheSportsDB: respuesta no válida (posible bloqueo por exceso de llamadas)');
+    }
+  })();
+
+  responseMemo.set(endpoint, { promise, expires: Date.now() + memoMs });
+  // Si falla, no se guarda: la próxima vez se vuelve a intentar.
+  promise.catch(() => responseMemo.delete(endpoint));
+  return promise;
+}
+
+/** Permite alargar la memoria de una respuesta ya obtenida (p. ej. jornadas cerradas). */
+function extendMemo(endpoint, ms) {
+  const memo = responseMemo.get(endpoint);
+  if (memo) memo.expires = Date.now() + ms;
 }
 
 /**
@@ -341,7 +413,11 @@ export async function getStandings(leagueId, season) {
       const allRounds = Array.from({length: 8}, (_, i) => i + 1);
       const promises = allRounds.map(r => getEventsByRound(leagueId, r, season).catch(() => []));
       const eventsNested = await Promise.all(promises);
-      const allGroupEvents = eventsNested.flat();
+      // La ronda 1 también trae las fases previas de julio y agosto: se descartan.
+      const leagueStart = `${String(season).substring(0, 4)}-09-01`;
+      const allGroupEvents = eventsNested
+        .flat()
+        .filter((ev) => (ev.dateEvent || '') >= leagueStart);
 
       const tableData = {};
       
@@ -415,139 +491,139 @@ export async function getStandings(leagueId, season) {
 // --- Events by round (CONFIABLE — correcta para primera división) ---
 
 export async function getEventsByRound(leagueId, round, season) {
-  const data = await fetchAPI(
-    `eventsround.php?id=${leagueId}&r=${round}&s=${season}`
+  const endpoint = `eventsround.php?id=${leagueId}&r=${round}&s=${season}`;
+  const data = await fetchAPI(endpoint, { revalidate: 900 });
+  const events = data.events || [];
+
+  // Una jornada ya jugada hace días no va a cambiar: se guarda un día entero.
+  const threeDaysAgo = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+  const closed =
+    events.length > 0 &&
+    events.every((e) => isPlayed(e) && (e.dateEvent || '') < threeDaysAgo);
+  if (closed) extendMemo(endpoint, 86_400_000);
+
+  return events;
+}
+
+function isPlayed(event) {
+  return event.intHomeScore !== null && event.intHomeScore !== undefined && event.intHomeScore !== '';
+}
+
+// Rondas de eliminación directa de la Champions en TheSportsDB, en orden cronológico:
+// 32 = playoff, 16 = octavos, 125 = cuartos, 150 = semifinales, 200 = final.
+const CHAMPIONS_KNOCKOUT_ROUNDS = [32, 16, 125, 150, 200];
+
+function orderedRounds(leagueId, totalRounds) {
+  const rounds = Array.from({ length: totalRounds }, (_, i) => i + 1);
+  return leagueId === '4480' ? [...rounds, ...CHAMPIONS_KNOCKOUT_ROUNDS] : rounds;
+}
+
+function inPeriod(event, period) {
+  const date = event.dateEvent || '';
+  if (period.from && date < period.from) return false;
+  if (period.to && date > period.to) return false;
+  return true;
+}
+
+/** Periodos a consultar para una liga; en la Champions se descartan las fases previas de julio y agosto. */
+function periodsFor(league) {
+  return seasonPeriods(league.seasonType).map((period) =>
+    league.id === '4480'
+      ? { ...period, from: `${period.season.substring(0, 4)}-09-01` }
+      : period
   );
-  return data.events || [];
+}
+
+async function roundEventsInPeriod(league, round, period) {
+  const events = await getEventsByRound(league.id, round, period.season);
+  return events.filter((e) => inPeriod(e, period));
 }
 
 /**
- * Busca las rondas actuales/recientes de una liga.
- * Retorna las rondas adyacentes seguras contemplando los saltos de
- * la Champions League (fases eliminatorias: 125, 150, 160, 200, 400).
+ * Busca la última jornada jugada con búsqueda binaria: dentro de un periodo, las
+ * jornadas jugadas van primero y las pendientes después, así que bastan ~5 llamadas
+ * en vez de recorrer las 38 jornadas una por una (la clave gratis permite unas 20 por minuto).
  */
-async function findCurrentRounds(leagueId, season, totalRounds) {
-  let roundsToCheck = [];
-  if (leagueId === '4480') {
-    // Añadimos posibles IDs de torneos eliminatorios. (Eliminamos 400 que es ronda clasificatoria).
-    roundsToCheck = [200, 160, 150, 125, 100, 90, 80, 60, 50];
-    for (let i = totalRounds; i >= 1; i--) roundsToCheck.push(i);
-  } else {
-    for (let i = totalRounds; i >= 1; i--) roundsToCheck.push(i);
-  }
+async function findCurrentRounds(league, period) {
+  const rounds = orderedRounds(league.id, league.totalRounds);
 
-  let validRoundsFound = [];
-
-  // Recorremos buscando las rondas que EXISTAN realmente y contengan información
-  for (let i = 0; i < roundsToCheck.length; i++) {
-    const r = roundsToCheck[i];
-    try {
-      const events = await getEventsByRound(leagueId, r, season);
-      if (!events.length) continue;
-
-      // Ignorar rondas clasificatorias previas a septiembre SOLO en Champions League
-      if (leagueId === '4480' && events[0].dateEvent) {
-        const year = season.substring(0, 4);
-        if (events[0].dateEvent < `${year}-09-01`) {
-          continue;
-        }
-      }
-
-      validRoundsFound.push({
-        r,
-        played: events.some((e) => e.intHomeScore !== null),
-        unplayed: events.some((e) => e.intHomeScore === null),
-      });
-
-      // Detener búsqueda tras encontrar suficiente historial
-      if (validRoundsFound.length >= 6) break;
-    } catch {
-      continue;
-    }
-  }
-
-  // Por si no encontramos nada
-  if (validRoundsFound.length === 0) {
-    return { lastPlayedRound: 1, prevRound: 1, nextRound: 1, nextNextRound: 1 };
-  }
-
-  // validRoundsFound está ordenado de más reciente a más antiguo cronológicamente
-  const lastPlayedIdx = validRoundsFound.findIndex((v) => v.played);
-
-  if (lastPlayedIdx !== -1) {
-    // Si la ronda a medias tiene unplayed, también es nextRound
-    const roundHasUnplayed = validRoundsFound[lastPlayedIdx].unplayed;
-    
-    const lastPlayedRound = validRoundsFound[lastPlayedIdx].r;
-    const prevRound = validRoundsFound[lastPlayedIdx + 1]
-      ? validRoundsFound[lastPlayedIdx + 1].r
-      : lastPlayedRound;
-
-    let nextRound, nextNextRound;
-
-    if (roundHasUnplayed) {
-      nextRound = lastPlayedRound;
-      nextNextRound = lastPlayedIdx > 0 ? validRoundsFound[lastPlayedIdx - 1].r : nextRound;
+  let low = 0;
+  let high = rounds.length - 1;
+  let lastPlayedIdx = -1;
+  let roundStillOpen = false;
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const events = await roundEventsInPeriod(league, rounds[mid], period);
+    if (events.some(isPlayed)) {
+      lastPlayedIdx = mid;
+      roundStillOpen = events.some((e) => !isPlayed(e));
+      low = mid + 1;
     } else {
-      nextRound = lastPlayedIdx > 0 ? validRoundsFound[lastPlayedIdx - 1].r : lastPlayedRound;
-      // nextNextRound es la ronda previa a nextRound en el array
-      nextNextRound = lastPlayedIdx > 1 ? validRoundsFound[lastPlayedIdx - 2].r : nextRound;
+      high = mid - 1;
     }
-
-    return { lastPlayedRound, prevRound, nextRound, nextNextRound };
-  } else {
-    // Ningún partido jugado aún en toda la temporada (ej. inicio de septiembre)
-    const latestRoundIdx = validRoundsFound.length - 1;
-    const r = validRoundsFound[latestRoundIdx].r;
-    return {
-      lastPlayedRound: r,
-      prevRound: r,
-      nextRound: r,
-      nextNextRound: validRoundsFound.length > 1 ? validRoundsFound[latestRoundIdx - 1].r : r,
-    };
   }
+
+  const at = (i) => rounds[Math.min(Math.max(i, 0), rounds.length - 1)];
+
+  if (lastPlayedIdx === -1) {
+    // Ningún partido jugado aún en el periodo.
+    return { anyPlayed: false, lastPlayedRound: at(0), prevRound: at(0), nextRound: at(0), nextNextRound: at(1) };
+  }
+
+  const nextIdx = roundStillOpen ? lastPlayedIdx : lastPlayedIdx + 1;
+  return {
+    anyPlayed: true,
+    lastPlayedRound: at(lastPlayedIdx),
+    prevRound: at(lastPlayedIdx - 1),
+    nextRound: at(nextIdx),
+    nextNextRound: at(nextIdx + 1),
+  };
+}
+
+// Una sola búsqueda de jornadas por liga y periodo, compartida entre
+// "últimos resultados" y "próximos partidos".
+const roundsMemo = new Map();
+function getCurrentRounds(league, period) {
+  const key = `${league.id}:${period.season}:${period.from}:${period.to}`;
+  const memo = roundsMemo.get(key);
+  if (memo && memo.expires > Date.now()) return memo.promise;
+  const promise = findCurrentRounds(league, period);
+  roundsMemo.set(key, { promise, expires: Date.now() + DEFAULT_MEMO_MS });
+  promise.catch(() => roundsMemo.delete(key));
+  return promise;
+}
+
+async function fetchRounds(league, period, roundA, roundB) {
+  const [first, second] = await Promise.all([
+    roundEventsInPeriod(league, roundA, period).catch(() => []),
+    roundB !== roundA
+      ? roundEventsInPeriod(league, roundB, period).catch(() => [])
+      : Promise.resolve([]),
+  ]);
+  return [...first, ...second];
 }
 
 export async function getLastLeagueEvents(league) {
-  const { lastPlayedRound, prevRound } = await findCurrentRounds(
-    league.id,
-    league.season,
-    league.totalRounds
-  );
-
-  const [currentEvents, prevEvents] = await Promise.all([
-    getEventsByRound(league.id, lastPlayedRound, league.season).catch(() => []),
-    prevRound !== lastPlayedRound
-      ? getEventsByRound(league.id, prevRound, league.season).catch(() => [])
-      : Promise.resolve([]),
-  ]);
-
-  const allEvents = [...currentEvents, ...prevEvents]
-    .filter((e) => e.intHomeScore !== null)
-    .sort((a, b) => (b.dateEvent || '').localeCompare(a.dateEvent || ''));
-
-  return allEvents;
+  // Si el periodo actual aún no tiene resultados (inicio de temporada o de torneo),
+  // se muestran los del periodo anterior.
+  for (const period of periodsFor(league)) {
+    const rounds = await getCurrentRounds(league, period);
+    if (!rounds.anyPlayed) continue;
+    const events = await fetchRounds(league, period, rounds.lastPlayedRound, rounds.prevRound);
+    return events
+      .filter(isPlayed)
+      .sort((a, b) => (b.dateEvent || '').localeCompare(a.dateEvent || ''));
+  }
+  return [];
 }
 
 export async function getNextLeagueEvents(league) {
-  const { nextRound, nextNextRound } = await findCurrentRounds(
-    league.id,
-    league.season,
-    league.totalRounds
-  );
-
-  const [currentEvents, nextEvents] = await Promise.all([
-    getEventsByRound(league.id, nextRound, league.season).catch(() => []),
-    nextNextRound !== nextRound
-      ? getEventsByRound(league.id, nextNextRound, league.season).catch(() => [])
-      : Promise.resolve([]),
-  ]);
-
-  const allEvents = [...currentEvents, ...nextEvents]
-    .filter((e) => e.intHomeScore === null)
+  const [period] = periodsFor(league);
+  const rounds = await getCurrentRounds(league, period);
+  const events = await fetchRounds(league, period, rounds.nextRound, rounds.nextNextRound);
+  return events
+    .filter((e) => !isPlayed(e))
     .sort((a, b) => (a.dateEvent || '').localeCompare(b.dateEvent || ''));
-
-  return allEvents;
 }
 
 // --- Team detail ---
@@ -665,7 +741,7 @@ export async function getKnockoutEvents(leagueId, season) {
   // 150 = Semifinales
   // 160 = Semifinales (alternativo)
   // 200 = Final
-  const knockoutRounds = [32, 16, 125, 150, 160, 200];
+  const knockoutRounds = CHAMPIONS_KNOCKOUT_ROUNDS;
   const promises = knockoutRounds.map(r => getEventsByRound(leagueId, r, season).catch(() => []));
   const results = await Promise.all(promises);
   
