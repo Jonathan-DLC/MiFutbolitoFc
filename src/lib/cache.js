@@ -47,6 +47,27 @@ export async function getCached(key) {
   }
 }
 
+// ─── Último dato guardado, aunque esté vencido ───────────────────────
+// Se usa solo cuando la API falla, para mostrar algo reciente en vez de un bloque vacío.
+const STALE_MAX_DAYS = 7;
+
+async function getCachedStale(key) {
+  if (!sql) return null;
+  try {
+    await ensureCacheTable();
+    const rows = await sql`
+      SELECT data FROM api_cache
+      WHERE cache_key = ${key}
+        AND created_at > NOW() - INTERVAL '1 day' * ${STALE_MAX_DAYS}
+      LIMIT 1;
+    `;
+    return rows.length > 0 ? rows[0].data : null;
+  } catch (error) {
+    console.error('[Cache] Error leyendo caché vencido para', key, ':', error);
+    return null;
+  }
+}
+
 // ─── Guardar dato en caché ───────────────────────────────────────────
 export async function setCache(key, data, ttlSeconds) {
   if (!sql) return;
@@ -74,6 +95,17 @@ export async function setCache(key, data, ttlSeconds) {
  * @param {() => Promise<any>} fetchFn - Función asíncrona que obtiene el dato fresco
  * @returns {Promise<any>}
  */
+// Último dato bueno en la memoria del servidor; sirve también sin Neon (por ejemplo en local).
+const lastGood = new Map();
+
+function isEmptyResult(data) {
+  return (
+    data == null ||
+    (Array.isArray(data) && data.length === 0) ||
+    (typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length === 0)
+  );
+}
+
 export async function withCache(key, ttlSeconds, fetchFn) {
   // Intentar leer del caché
   const cached = await getCached(key);
@@ -82,19 +114,28 @@ export async function withCache(key, ttlSeconds, fetchFn) {
   }
 
   // Cache miss — obtener dato fresco
+  let freshData;
+  let fetchError = null;
   try {
-    const freshData = await fetchFn();
-    // Guardar en caché sin bloquear el retorno. Los resultados vacíos no se guardan:
-    // suelen venir de un fallo o de un bloqueo por exceso de llamadas, y guardarlos
-    // dejaría la página vacía hasta que venza el caché.
-    const isEmpty =
-      freshData == null ||
-      (Array.isArray(freshData) && freshData.length === 0) ||
-      (typeof freshData === 'object' && !Array.isArray(freshData) && Object.keys(freshData).length === 0);
-    if (!isEmpty) setCache(key, freshData, ttlSeconds).catch(() => {});
-    return freshData;
+    freshData = await fetchFn();
   } catch (error) {
+    fetchError = error;
     console.error('[Cache] Error en fetchFn para', key, ':', error);
-    throw error;
   }
+
+  if (!isEmptyResult(freshData)) {
+    lastGood.set(key, freshData);
+    // Guardar en caché sin bloquear el retorno
+    setCache(key, freshData, ttlSeconds).catch(() => {});
+    return freshData;
+  }
+
+  // La API falló o devolvió vacío (suele ser un bloqueo por exceso de llamadas):
+  // se usa el último dato bueno, aunque esté vencido, en vez de dejar el bloque vacío.
+  // Los resultados vacíos no se guardan, para no tapar datos buenos.
+  const stale = lastGood.get(key) ?? (await getCachedStale(key));
+  if (!isEmptyResult(stale)) return stale;
+
+  if (fetchError) throw fetchError;
+  return freshData;
 }
