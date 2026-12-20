@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 import {
   LEAGUES,
   getUnifiedStandings,
@@ -11,6 +12,11 @@ import Scoreboard from '@/components/Scoreboard';
 import styles from './page.module.css';
 
 export default async function HomePage() {
+  // La portada se arma en cada visita en vez de quedar fija desde el build:
+  // si TheSportsDB bloquea una vez, la siguiente visita lo vuelve a intentar.
+  // Las respuestas de la API siguen en la caché de Next (revalidate en cada fetch).
+  await connection();
+
   const [
     betplayStandings,
     premierStandings,
@@ -33,6 +39,11 @@ export default async function HomePage() {
     getUnifiedNextEvents('champions-league').catch(() => []),
   ]);
 
+  // Si la API falló, los próximos partidos pueden venir de un dato guardado:
+  // se descartan los que ya se jugaron.
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = (events) => events.filter((e) => (e.dateEvent || '') >= today);
+
   // Partido destacado: el último resultado, priorizando la Liga BetPlay.
   const isFinished = (e) =>
     e?.intHomeScore != null && e.intHomeScore !== '' && e?.intAwayScore != null && e.intAwayScore !== '';
@@ -40,8 +51,8 @@ export default async function HomePage() {
     [betplayLastEvents.find(isFinished), 'la Liga BetPlay'],
     [premierLastEvents.find(isFinished), 'la Premier League'],
     [championsLastEvents.find(isFinished), 'la Champions League'],
-    [betplayNextEvents[0], 'la Liga BetPlay'],
-    [premierNextEvents[0], 'la Premier League'],
+    [upcoming(betplayNextEvents)[0], 'la Liga BetPlay'],
+    [upcoming(premierNextEvents)[0], 'la Premier League'],
   ];
   const [featured, featuredCompetition] =
     featuredCandidates.find(([event]) => event) || [null, ''];
@@ -53,9 +64,9 @@ export default async function HomePage() {
   ];
 
   const nextEvents = [
-    ...betplayNextEvents.slice(0, 3),
-    ...premierNextEvents.slice(0, 3),
-    ...championsNextEvents.slice(0, 3),
+    ...upcoming(betplayNextEvents).slice(0, 3),
+    ...upcoming(premierNextEvents).slice(0, 3),
+    ...upcoming(championsNextEvents).slice(0, 3),
   ];
 
   return (
